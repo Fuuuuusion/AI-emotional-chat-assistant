@@ -162,6 +162,7 @@ void MainWindow::onMessage(const ChatMessage& msg)
     if (msg.type == QStringLiteral("login_ok")) {
         chatWindow_->onLoginOk(
             nick_, msg.payload.value(QStringLiteral("users")).toStringList());
+        setWindowTitle(QStringLiteral("AI 智能聊天助手 - %1").arg(nick_));
         stack_->setCurrentWidget(chatWindow_);
         return;
     }

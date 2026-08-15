@@ -154,12 +154,14 @@ void ChatWindow::updateUsers(const QStringList& users)
 
 void ChatWindow::onUserJoined(const QString& nick)
 {
-    statusLabel_->setText(QStringLiteral("%1 上线了").arg(nick));
+    statusLabel_->setText(
+        QStringLiteral("昵称：%1 ｜ %2 上线了").arg(myNick_).arg(nick));
 }
 
 void ChatWindow::onUserLeft(const QString& nick)
 {
-    statusLabel_->setText(QStringLiteral("%1 离线了").arg(nick));
+    statusLabel_->setText(
+        QStringLiteral("昵称：%1 ｜ %2 离线了").arg(myNick_).arg(nick));
     if (currentContact_ == nick)
         contactList_->setCurrentRow(0);
 }
@@ -317,9 +319,12 @@ void ChatWindow::switchContact(const QString& name)
         }
     }
     renderHistory(name, historyCache_.value(name));
-    statusLabel_->setText(name == QStringLiteral("AI 助手")
-                              ? QStringLiteral("AI 智能助手 · 多轮对话")
-                              : QStringLiteral("正在与 %1 聊天").arg(name));
+    statusLabel_->setText(
+        name == QStringLiteral("AI 助手")
+            ? QStringLiteral("昵称：%1 ｜ AI 智能助手 · 多轮对话").arg(myNick_)
+            : QStringLiteral("昵称：%1 ｜ 正在与 %2 聊天")
+                  .arg(myNick_)
+                  .arg(name));
     input_->setFocus();
 }
 

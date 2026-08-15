@@ -84,7 +84,9 @@ MessageBubble::MessageBubble(Kind kind, const QString& sender, QWidget* parent)
     if (kind_ == KindSelf) {
         layout->addStretch(1);
         layout->addLayout(vbox);
-        layout->addWidget(makeAvatar(QStringLiteral("我")));
+        // 自己的头像显示昵称首字（张三的窗口显示"张"，李四显示"李"），
+        // 配合窗口标题，多开客户端时一眼能分清谁是谁
+        layout->addWidget(makeAvatar(sender_.left(1)));
     } else if (kind_ == KindAi) {
         layout->addWidget(makeAvatar(QStringLiteral("AI")));
         layout->addLayout(vbox);
