@@ -1,0 +1,7 @@
+build/
+out/
+.qtcreator/
+.vs/
+*.db
+config.ini
+*.user
