@@ -17,7 +17,7 @@ public:
 
 private slots:
     void onConnectRequested(const QString& host, quint16 port,
-                            const QString& nick);
+                            const QString& nick, const QVariantMap& avatar);
     void onClientConnected();
     void onMessage(const ChatMessage& msg);
     void onClientError(const QString& message);
@@ -31,4 +31,5 @@ private:
     ConnectPage* connectPage_ = nullptr;
     ChatWindow* chatWindow_ = nullptr;
     QString nick_;
+    QVariantMap pendingAvatar_;
 };

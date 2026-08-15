@@ -108,10 +108,12 @@ void ChatWindow::buildUi()
     outer->addWidget(right, 1);
 }
 
-void ChatWindow::onLoginOk(const QString& nick, const QStringList& users)
+void ChatWindow::onLoginOk(const QString& nick, const QStringList& users,
+                           const QVariantMap& avatars)
 {
     myNick_ = nick;
     users_ = users;
+    avatars_ = avatars;
     aiSessionLoaded_ = false;
     reset();
 
@@ -123,16 +125,16 @@ void ChatWindow::onLoginOk(const QString& nick, const QStringList& users)
         addContact(u);
 
     statusLabel_->setText(
-        QStringLiteral("已连接服务器，在线 %1 人，昵称：%2")
-            .arg(users_.size())
-            .arg(myNick_));
+        QStringLiteral("已连接服务器，在线 %1 人").arg(users_.size()));
     contactList_->setCurrentRow(0);
     switchContact(QStringLiteral("AI 助手"));
 }
 
-void ChatWindow::updateUsers(const QStringList& users)
+void ChatWindow::updateUsers(const QStringList& users,
+                             const QVariantMap& avatars)
 {
     users_ = users;
+    avatars_ = avatars;
     const QString current = currentContact_;
     contactList_->blockSignals(true);
     contactList_->clear();
@@ -147,21 +149,18 @@ void ChatWindow::updateUsers(const QStringList& users)
     else
         contactList_->setCurrentRow(0);
     statusLabel_->setText(
-        QStringLiteral("在线 %1 人，昵称：%2")
-            .arg(users_.size())
-            .arg(myNick_));
+        QStringLiteral("在线 %1 人").arg(users_.size()));
 }
 
-void ChatWindow::onUserJoined(const QString& nick)
+void ChatWindow::onUserJoined(const QString& nick, const QVariantMap& avatar)
 {
-    statusLabel_->setText(
-        QStringLiteral("昵称：%1 ｜ %2 上线了").arg(myNick_).arg(nick));
+    avatars_.insert(nick, avatar);
+    statusLabel_->setText(QStringLiteral("%1 上线了").arg(nick));
 }
 
 void ChatWindow::onUserLeft(const QString& nick)
 {
-    statusLabel_->setText(
-        QStringLiteral("昵称：%1 ｜ %2 离线了").arg(myNick_).arg(nick));
+    statusLabel_->setText(QStringLiteral("%1 离线了").arg(nick));
     if (currentContact_ == nick)
         contactList_->setCurrentRow(0);
 }
@@ -173,7 +172,7 @@ void ChatWindow::onMessage(const ChatMessage& msg)
             return; // 自己的消息由本地渲染
         if (!users_.contains(msg.from)) {
             users_ << msg.from;
-            updateUsers(users_);
+            updateUsers(users_, avatars_);
         }
         appendPeerMessage(msg.from, msg.text, msg.msgId);
         return;
@@ -321,10 +320,8 @@ void ChatWindow::switchContact(const QString& name)
     renderHistory(name, historyCache_.value(name));
     statusLabel_->setText(
         name == QStringLiteral("AI 助手")
-            ? QStringLiteral("昵称：%1 ｜ AI 智能助手 · 多轮对话").arg(myNick_)
-            : QStringLiteral("昵称：%1 ｜ 正在与 %2 聊天")
-                  .arg(myNick_)
-                  .arg(name));
+            ? QStringLiteral("AI 智能助手 · 多轮对话")
+            : QStringLiteral("正在与 %1 聊天").arg(name));
     input_->setFocus();
 }
 
@@ -450,7 +447,10 @@ MessageBubble* ChatWindow::addBubble(MessageBubble::Kind kind,
                                      const QString& text, bool markdown,
                                      const QString& msgId)
 {
-    auto* bubble = new MessageBubble(kind, sender, msgContainer_);
+    QVariantMap avatar;
+    if (kind != MessageBubble::KindAi)
+        avatar = avatars_.value(sender).toMap();
+    auto* bubble = new MessageBubble(kind, sender, avatar, msgContainer_);
     bubble->setMsgId(msgId);
     if (!text.isEmpty())
         bubble->setText(text, markdown);

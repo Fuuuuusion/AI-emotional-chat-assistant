@@ -1,0 +1,11 @@
+<RCC>
+    <qresource prefix="/avatars">
+        <file alias="avatar_1.png">resources/avatars/avatar_1.png</file>
+        <file alias="avatar_2.png">resources/avatars/avatar_2.png</file>
+        <file alias="avatar_3.png">resources/avatars/avatar_3.png</file>
+        <file alias="avatar_4.png">resources/avatars/avatar_4.png</file>
+        <file alias="avatar_5.png">resources/avatars/avatar_5.png</file>
+        <file alias="avatar_6.png">resources/avatars/avatar_6.png</file>
+        <file alias="avatar_ai.png">resources/avatars/avatar_ai.png</file>
+    </qresource>
+</RCC>

@@ -1,16 +1,16 @@
 #pragma once
 
+#include <QVariant>
 #include <QWidget>
 
-class QFrame;
 class QLabel;
 class QTextBrowser;
 class QToolButton;
 
-// 聊天气泡：人类消息（自己/对方）与 AI 消息三种样式
-// - 自己：右对齐浅绿气泡
-// - 对方：左对齐白色气泡
-// - AI：左对齐浅蓝气泡 + 头像 + 重新生成按钮
+// 聊天气泡：自己/对方/AI 三种样式
+// - 自己：右侧绿色气泡 + 自己的头像 + 尾巴指向右侧头像
+// - 对方：左侧白色气泡 + 对方头像（带头像与昵称）
+// - AI：左侧浅蓝气泡 + 机器人头像 + 重新生成按钮
 class MessageBubble : public QWidget
 {
     Q_OBJECT
@@ -19,6 +19,7 @@ public:
     Q_ENUM(Kind)
 
     explicit MessageBubble(Kind kind, const QString& sender,
+                           const QVariantMap& avatar,
                            QWidget* parent = nullptr);
 
     void setText(const QString& text, bool markdown);
@@ -42,7 +43,7 @@ private:
     QString sender_;
     QString msgId_;
     QString raw_;
-    QFrame* bubble_ = nullptr;
+    QWidget* bubbleFrame_ = nullptr;
     QTextBrowser* body_ = nullptr;
     QLabel* senderLabel_ = nullptr;
     QLabel* sentimentLabel_ = nullptr;

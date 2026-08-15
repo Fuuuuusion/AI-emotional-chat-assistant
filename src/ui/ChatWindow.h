@@ -28,9 +28,10 @@ public:
     explicit ChatWindow(QWidget* parent = nullptr);
 
     void init(ChatClient* client);
-    void onLoginOk(const QString& nick, const QStringList& users);
-    void updateUsers(const QStringList& users);
-    void onUserJoined(const QString& nick);
+    void onLoginOk(const QString& nick, const QStringList& users,
+                   const QVariantMap& avatars);
+    void updateUsers(const QStringList& users, const QVariantMap& avatars);
+    void onUserJoined(const QString& nick, const QVariantMap& avatar);
     void onUserLeft(const QString& nick);
     void onMessage(const ChatMessage& msg);
     void showServerError(const QString& text);
@@ -84,6 +85,7 @@ private:
     ChatSession aiSession_;
     bool aiSessionLoaded_ = false;
     QHash<QString, qint64> sessionIds_;
+    QVariantMap avatars_; // nick -> 头像描述
     QHash<QString, QVector<DbMessage>> historyCache_;
     QHash<QString, bool> historyLoaded_;
     QHash<QString, MessageBubble*> bubblesByMsgId_;

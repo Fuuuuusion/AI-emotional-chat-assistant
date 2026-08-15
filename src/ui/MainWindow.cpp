@@ -8,6 +8,22 @@
 #include <QCoreApplication>
 #include <QStackedWidget>
 
+namespace {
+
+// 把服务器下发的 [{nick, avatar}, ...] 转成 nick -> avatar 的映射
+QVariantMap avatarMapFromList(const QVariantList& list)
+{
+    QVariantMap map;
+    for (const QVariant& v : list) {
+        const QVariantMap entry = v.toMap();
+        map.insert(entry.value(QStringLiteral("nick")).toString(),
+                   entry.value(QStringLiteral("avatar")));
+    }
+    return map;
+}
+
+} // namespace
+
 MainWindow::MainWindow(QWidget* parent)
     : QMainWindow(parent)
 {
@@ -137,7 +153,8 @@ void MainWindow::setupStyle()
 }
 
 void MainWindow::onConnectRequested(const QString& host, quint16 port,
-                                    const QString& nick)
+                                    const QString& nick,
+                                    const QVariantMap& avatar)
 {
     if (host.isEmpty() || nick.isEmpty()) {
         connectPage_->setStatus(QStringLiteral("请填写服务器地址和昵称"), true);
@@ -146,6 +163,7 @@ void MainWindow::onConnectRequested(const QString& host, quint16 port,
     nick_ = nick;
     connectPage_->setStatus(
         QStringLiteral("正在连接 %1:%2 …").arg(host).arg(port));
+    pendingAvatar_ = avatar;
     client_.connectTo(host, port);
 }
 
@@ -154,25 +172,33 @@ void MainWindow::onClientConnected()
     ChatMessage m;
     m.type = QStringLiteral("login");
     m.from = nick_;
+    m.payload[QStringLiteral("avatar")] = pendingAvatar_;
     client_.send(m);
 }
 
 void MainWindow::onMessage(const ChatMessage& msg)
 {
     if (msg.type == QStringLiteral("login_ok")) {
+        const QVariantMap avatars = avatarMapFromList(
+            msg.payload.value(QStringLiteral("avatars")).toList());
         chatWindow_->onLoginOk(
-            nick_, msg.payload.value(QStringLiteral("users")).toStringList());
+            nick_,
+            msg.payload.value(QStringLiteral("users")).toStringList(),
+            avatars);
         setWindowTitle(QStringLiteral("AI 智能聊天助手 - %1").arg(nick_));
         stack_->setCurrentWidget(chatWindow_);
         return;
     }
     if (msg.type == QStringLiteral("users")) {
         chatWindow_->updateUsers(
-            msg.payload.value(QStringLiteral("users")).toStringList());
+            msg.payload.value(QStringLiteral("users")).toStringList(),
+            avatarMapFromList(
+                msg.payload.value(QStringLiteral("avatars")).toList()));
         return;
     }
     if (msg.type == QStringLiteral("user_joined")) {
-        chatWindow_->onUserJoined(msg.from);
+        chatWindow_->onUserJoined(
+            msg.from, msg.payload.value(QStringLiteral("avatar")).toMap());
         return;
     }
     if (msg.type == QStringLiteral("user_left")) {

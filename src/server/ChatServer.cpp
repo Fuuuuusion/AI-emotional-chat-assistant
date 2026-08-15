@@ -54,6 +54,18 @@ ChatServer::Conn* ChatServer::connForSocket(QTcpSocket* socket) const
     return sockets_.value(socket, nullptr);
 }
 
+QVariantList ChatServer::avatarList() const
+{
+    QVariantList list;
+    for (auto it = byNick_.constBegin(); it != byNick_.constEnd(); ++it) {
+        QVariantMap entry;
+        entry[QStringLiteral("nick")] = it.key();
+        entry[QStringLiteral("avatar")] = it.value()->avatar;
+        list.append(entry);
+    }
+    return list;
+}
+
 void ChatServer::onNewConnection()
 {
     while (QTcpSocket* socket = tcp_->nextPendingConnection()) {
@@ -133,16 +145,19 @@ void ChatServer::handleMessage(Conn* c, const ChatMessage& msg)
         }
 
         c->nick = nick;
+        c->avatar = msg.payload.value(QStringLiteral("avatar")).toMap();
         byNick_.insert(nick, c);
 
         ChatMessage ok = makeReply(QStringLiteral("login_ok"), QString());
         ok.payload[QStringLiteral("users")] =
             QStringList(byNick_.keys());
+        ok.payload[QStringLiteral("avatars")] = avatarList();
         send(c, ok);
 
         ChatMessage joined;
         joined.type = QStringLiteral("user_joined");
         joined.from = nick;
+        joined.payload[QStringLiteral("avatar")] = c->avatar;
         broadcast(joined, nick);
         broadcastUsers();
         emit logMessage(QStringLiteral("用户上线：%1（在线 %2 人）")
@@ -238,6 +253,7 @@ void ChatServer::broadcastUsers()
 {
     ChatMessage m = makeReply(QStringLiteral("users"), QString());
     m.payload[QStringLiteral("users")] = QStringList(byNick_.keys());
+    m.payload[QStringLiteral("avatars")] = avatarList();
     broadcast(m);
 }
 

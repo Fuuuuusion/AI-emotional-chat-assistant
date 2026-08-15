@@ -4,6 +4,7 @@ project(AIChatAssistant VERSION 1.0 LANGUAGES CXX)
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_AUTOMOC ON)
+set(CMAKE_AUTORCC ON)
 
 # 命令行编译时指定: -DCMAKE_PREFIX_PATH=C:/Qt/6.11.1/mingw_64
 set(CMAKE_PREFIX_PATH "C:/Qt/6.11.1/mingw_64" CACHE PATH "Qt 安装路径")
@@ -25,6 +26,7 @@ set(SERVER_SOURCES
 )
 
 set(CLIENT_SOURCES
+    resources.qrc
     src/client/main_client.cpp
     src/client/ChatClient.cpp
     src/client/ChatClient.h

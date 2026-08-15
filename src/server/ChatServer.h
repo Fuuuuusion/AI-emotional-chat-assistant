@@ -43,10 +43,12 @@ private:
     {
         QTcpSocket* socket = nullptr;
         QString nick;
+        QVariantMap avatar; // {kind: builtin|image, index|data}
         FrameCodec codec;
     };
 
     Conn* connForSocket(QTcpSocket* socket) const;
+    QVariantList avatarList() const;
     void handleMessage(Conn* c, const ChatMessage& msg);
     void send(Conn* c, const ChatMessage& msg);
     void sendTo(const QString& nick, const ChatMessage& msg);
