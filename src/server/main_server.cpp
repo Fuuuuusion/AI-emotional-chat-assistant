@@ -1,4 +1,5 @@
 #include "common/Config.h"
+#include "common/ConsoleOutput.h"
 #include "common/Protocol.h"
 #include "server/ChatServer.h"
 
@@ -7,19 +8,17 @@
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QStringList>
-#include <QTextStream>
-
-#ifdef Q_OS_WIN
-#include <windows.h>
-#endif
 
 // 协议编解码自检：不依赖网络，验证分帧/合帧/JSON 往返
-static int runSelfTest(QTextStream& out)
+static int runSelfTest()
 {
     int pass = 0;
     int fail = 0;
     auto check = [&](bool ok, const char* name) {
-        out << (ok ? "[PASS] " : "[FAIL] ") << name << Qt::endl;
+        consolePrint(QStringLiteral("%1 %2")
+                         .arg(ok ? QStringLiteral("[PASS]")
+                                 : QStringLiteral("[FAIL]"))
+                         .arg(QString::fromUtf8(name)));
         ok ? ++pass : ++fail;
     };
 
@@ -62,22 +61,18 @@ static int runSelfTest(QTextStream& out)
     check(codec3.feed(bad).isEmpty() && codec3.feed(QByteArray(100, 'x')).isEmpty(),
           "超大帧被丢弃");
 
-    out << QStringLiteral("自检结果：%1 通过，%2 失败").arg(pass).arg(fail)
-        << Qt::endl;
+    consolePrint(QStringLiteral("自检结果：%1 通过，%2 失败")
+                     .arg(pass).arg(fail));
     return fail == 0 ? 0 : 1;
 }
 
 int main(int argc, char** argv)
 {
-#ifdef Q_OS_WIN
-    SetConsoleOutputCP(CP_UTF8);
-#endif
     QCoreApplication app(argc, argv);
-    QTextStream out(stdout);
 
     const QStringList args = app.arguments();
     if (args.contains(QStringLiteral("--selftest")))
-        return runSelfTest(out);
+        return runSelfTest();
 
     QString configPath = defaultConfigPath();
     const int cfgIdx = args.indexOf(QStringLiteral("--config"));
@@ -87,15 +82,16 @@ int main(int argc, char** argv)
     const ServerConfig cfg = loadConfig(configPath);
     ChatServer server(cfg);
     QObject::connect(&server, &ChatServer::logMessage,
-                     [&out](const QString& line) {
-                         out << QDateTime::currentDateTime()
-                                    .toString(QStringLiteral("HH:mm:ss"))
-                            << "  " << line << Qt::endl;
+                     [](const QString& line) {
+                         consolePrint(
+                             QDateTime::currentDateTime()
+                                     .toString(QStringLiteral("HH:mm:ss")) +
+                             QStringLiteral("  ") + line);
                      });
 
     QString error;
     if (!server.start(&error)) {
-        out << QStringLiteral("启动失败：%1").arg(error) << Qt::endl;
+        consolePrint(QStringLiteral("启动失败：%1").arg(error));
         return 1;
     }
     return app.exec();

@@ -1,3 +1,4 @@
+#include "common/ConsoleOutput.h"
 #include "ui/MainWindow.h"
 
 #include "common/Protocol.h"
@@ -6,19 +7,16 @@
 
 #include <QApplication>
 #include <QFont>
-#include <QJsonDocument>
-#include <QTextStream>
 
-#ifdef Q_OS_WIN
-#include <windows.h>
-#endif
-
-static int runSelfTest(QTextStream& out)
+static int runSelfTest()
 {
     int pass = 0;
     int fail = 0;
     auto check = [&](bool ok, const char* name) {
-        out << (ok ? "[PASS] " : "[FAIL] ") << name << Qt::endl;
+        consolePrint(QStringLiteral("%1 %2")
+                         .arg(ok ? QStringLiteral("[PASS]")
+                                 : QStringLiteral("[FAIL]"))
+                         .arg(QString::fromUtf8(name)));
         ok ? ++pass : ++fail;
     };
 
@@ -43,22 +41,18 @@ static int runSelfTest(QTextStream& out)
     // 3. 历史消息持久化
     check(HistoryService::selftest(), "SQLite 历史消息持久化");
 
-    out << QStringLiteral("自检结果：%1 通过，%2 失败").arg(pass).arg(fail)
-        << Qt::endl;
+    consolePrint(QStringLiteral("自检结果：%1 通过，%2 失败")
+                     .arg(pass).arg(fail));
     return fail == 0 ? 0 : 1;
 }
 
 int main(int argc, char** argv)
 {
-#ifdef Q_OS_WIN
-    SetConsoleOutputCP(CP_UTF8);
-#endif
     QApplication app(argc, argv);
     app.setFont(QFont(QStringLiteral("Microsoft YaHei"), 10));
 
-    QTextStream out(stdout);
     if (app.arguments().contains(QStringLiteral("--selftest")))
-        return runSelfTest(out);
+        return runSelfTest();
 
     MainWindow w;
     w.show();
