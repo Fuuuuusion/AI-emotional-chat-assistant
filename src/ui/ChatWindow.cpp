@@ -1,6 +1,7 @@
 #include "ChatWindow.h"
 
 #include "client/ChatClient.h"
+#include "common/CryptoUtil.h"
 #include "database/HistoryService.h"
 #include "ui/AvatarUtil.h"
 #include "ui/SidePanel.h"
@@ -132,11 +133,13 @@ void ChatWindow::buildUi()
 }
 
 void ChatWindow::onLoginOk(const QString& nick, const QStringList& users,
-                           const QVariantMap& avatars)
+                           const QVariantMap& userInfo, quint64 dhPrivate)
 {
     myNick_ = nick;
     users_ = users;
-    avatars_ = avatars;
+    userInfo_ = userInfo;
+    dhPrivate_ = dhPrivate;
+    rebuildDhMap();
     aiSessionLoaded_ = false;
     reset();
 
@@ -157,10 +160,11 @@ void ChatWindow::onLoginOk(const QString& nick, const QStringList& users,
 }
 
 void ChatWindow::updateUsers(const QStringList& users,
-                             const QVariantMap& avatars)
+                             const QVariantMap& userInfo)
 {
     users_ = users;
-    avatars_ = avatars;
+    userInfo_ = userInfo;
+    rebuildDhMap();
     const QString current = currentContact_;
     contactList_->blockSignals(true);
     contactList_->clear();
@@ -181,9 +185,13 @@ void ChatWindow::updateUsers(const QStringList& users,
     refreshSelfPanel();
 }
 
-void ChatWindow::onUserJoined(const QString& nick, const QVariantMap& avatar)
+void ChatWindow::onUserJoined(const QString& nick, const QVariantMap& userInfo)
 {
-    avatars_.insert(nick, avatar);
+    userInfo_.insert(nick, userInfo);
+    const QString dhStr =
+        userInfo.value(QStringLiteral("dhPublic")).toString();
+    if (!dhStr.isEmpty())
+        peerDh_.insert(nick, dhStr.toULongLong());
     if (nick == myNick_) {
         refreshSelfPanel();
         return;
@@ -205,7 +213,30 @@ void ChatWindow::onMessage(const ChatMessage& msg)
             return; // 自己的消息由本地渲染
         if (!users_.contains(msg.from)) {
             users_ << msg.from;
-            updateUsers(users_, avatars_);
+            updateUsers(users_, userInfo_);
+        }
+        if (msg.payload.value(QStringLiteral("enc")).toInt() == 1) {
+            // 端到端加密消息：用与该发送方共享的密钥解密
+            const QByteArray key = peerKey(msg.from);
+            if (!key.isEmpty()) {
+                const QByteArray iv = QByteArray::fromBase64(
+                    msg.payload.value(QStringLiteral("iv"))
+                        .toString().toLatin1());
+                const QByteArray cipher = QByteArray::fromBase64(
+                    msg.payload.value(QStringLiteral("data"))
+                        .toString().toLatin1());
+                const QByteArray plain =
+                    CryptoUtil::decrypt(cipher, key, iv);
+                if (!plain.isEmpty()) {
+                    appendPeerMessage(msg.from, QString::fromUtf8(plain),
+                                      msg.msgId);
+                    return;
+                }
+            }
+            appendPeerMessage(
+                msg.from, QStringLiteral("🔒 收到加密消息，但无法解密"),
+                msg.msgId);
+            return;
         }
         appendPeerMessage(msg.from, msg.text, msg.msgId);
         return;
@@ -323,7 +354,31 @@ void ChatWindow::refreshSelfPanel()
         return;
     selfName_->setText(myNick_);
     selfAvatar_->setPixmap(AvatarUtil::resolveRounded(
-        avatars_.value(myNick_).toMap(), false, myNick_, 40));
+        userInfo_.value(myNick_).toMap()
+            .value(QStringLiteral("avatar")).toMap(),
+        false, myNick_, 40));
+}
+
+void ChatWindow::rebuildDhMap()
+{
+    peerDh_.clear();
+    for (auto it = userInfo_.constBegin(); it != userInfo_.constEnd(); ++it) {
+        const QString dhStr =
+            it.value().toMap().value(QStringLiteral("dhPublic")).toString();
+        if (!dhStr.isEmpty())
+            peerDh_.insert(it.key(), dhStr.toULongLong());
+    }
+}
+
+QByteArray ChatWindow::peerKey(const QString& nick) const
+{
+    if (dhPrivate_ == 0)
+        return {};
+    const auto it = peerDh_.constFind(nick);
+    if (it == peerDh_.constEnd() || it.value() == 0)
+        return {};
+    return CryptoUtil::deriveKey(
+        CryptoUtil::dhShared(dhPrivate_, it.value()));
 }
 
 void ChatWindow::addContact(const QString& name)
@@ -439,7 +494,20 @@ void ChatWindow::peerChat(const QString& to, const QString& text)
     m.from = myNick_;
     m.to = to;
     m.msgId = msgId;
-    m.text = text;
+    const QByteArray key = peerKey(to);
+    if (!key.isEmpty()) {
+        // 端到端加密：只有对方能解密，服务器只转发密文
+        QByteArray iv;
+        const QByteArray cipher =
+            CryptoUtil::encrypt(text.toUtf8(), key, &iv);
+        m.payload[QStringLiteral("enc")] = 1;
+        m.payload[QStringLiteral("iv")] =
+            QString::fromLatin1(iv.toBase64());
+        m.payload[QStringLiteral("data")] =
+            QString::fromLatin1(cipher.toBase64());
+    } else {
+        m.text = text;
+    }
     if (client_)
         client_->send(m);
 }
@@ -495,7 +563,8 @@ MessageBubble* ChatWindow::addBubble(MessageBubble::Kind kind,
 {
     QVariantMap avatar;
     if (kind != MessageBubble::KindAi)
-        avatar = avatars_.value(sender).toMap();
+        avatar = userInfo_.value(sender).toMap()
+                     .value(QStringLiteral("avatar")).toMap();
     auto* bubble = new MessageBubble(kind, sender, avatar, msgContainer_);
     bubble->setMsgId(msgId);
     if (!text.isEmpty())

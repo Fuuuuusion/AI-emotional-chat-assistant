@@ -3,6 +3,7 @@
 #include <QMainWindow>
 
 #include "client/ChatClient.h"
+#include "common/CryptoUtil.h"
 #include "common/Protocol.h"
 
 class ChatWindow;
@@ -32,4 +33,6 @@ private:
     ChatWindow* chatWindow_ = nullptr;
     QString nick_;
     QVariantMap pendingAvatar_;
+    quint64 dhPrivate_ = 0;
+    quint64 dhPublic_ = 0;
 };

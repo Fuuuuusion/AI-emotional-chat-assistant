@@ -10,14 +10,14 @@
 
 namespace {
 
-// 把服务器下发的 [{nick, avatar}, ...] 转成 nick -> avatar 的映射
-QVariantMap avatarMapFromList(const QVariantList& list)
+// 把服务器下发的 [{nick, avatar, dhPublic}, ...] 转成 nick -> 用户信息的映射
+QVariantMap userInfoFromList(const QVariantList& list)
 {
     QVariantMap map;
     for (const QVariant& v : list) {
         const QVariantMap entry = v.toMap();
         map.insert(entry.value(QStringLiteral("nick")).toString(),
-                   entry.value(QStringLiteral("avatar")));
+                   entry);
     }
     return map;
 }
@@ -173,6 +173,8 @@ void MainWindow::onConnectRequested(const QString& host, quint16 port,
     connectPage_->setStatus(
         QStringLiteral("正在连接 %1:%2 …").arg(host).arg(port));
     pendingAvatar_ = avatar;
+    dhPrivate_ = CryptoUtil::generatePrivateKey();
+    dhPublic_ = CryptoUtil::dhPublic(dhPrivate_);
     client_.connectTo(host, port);
 }
 
@@ -182,18 +184,20 @@ void MainWindow::onClientConnected()
     m.type = QStringLiteral("login");
     m.from = nick_;
     m.payload[QStringLiteral("avatar")] = pendingAvatar_;
+    m.payload[QStringLiteral("dhPublic")] = QString::number(dhPublic_);
     client_.send(m);
 }
 
 void MainWindow::onMessage(const ChatMessage& msg)
 {
     if (msg.type == QStringLiteral("login_ok")) {
-        const QVariantMap avatars = avatarMapFromList(
+        const QVariantMap userInfo = userInfoFromList(
             msg.payload.value(QStringLiteral("avatars")).toList());
         chatWindow_->onLoginOk(
             nick_,
             msg.payload.value(QStringLiteral("users")).toStringList(),
-            avatars);
+            userInfo,
+            dhPrivate_);
         setWindowTitle(QStringLiteral("AI 智能聊天助手 - %1").arg(nick_));
         stack_->setCurrentWidget(chatWindow_);
         return;
@@ -201,13 +205,18 @@ void MainWindow::onMessage(const ChatMessage& msg)
     if (msg.type == QStringLiteral("users")) {
         chatWindow_->updateUsers(
             msg.payload.value(QStringLiteral("users")).toStringList(),
-            avatarMapFromList(
+            userInfoFromList(
                 msg.payload.value(QStringLiteral("avatars")).toList()));
         return;
     }
     if (msg.type == QStringLiteral("user_joined")) {
         chatWindow_->onUserJoined(
-            msg.from, msg.payload.value(QStringLiteral("avatar")).toMap());
+            msg.from,
+            QVariantMap{
+                {QStringLiteral("avatar"),
+                 msg.payload.value(QStringLiteral("avatar"))},
+                {QStringLiteral("dhPublic"),
+                 msg.payload.value(QStringLiteral("dhPublic"))}});
         return;
     }
     if (msg.type == QStringLiteral("user_left")) {

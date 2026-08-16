@@ -61,6 +61,7 @@ QVariantList ChatServer::avatarList() const
         QVariantMap entry;
         entry[QStringLiteral("nick")] = it.key();
         entry[QStringLiteral("avatar")] = it.value()->avatar;
+        entry[QStringLiteral("dhPublic")] = it.value()->dhPublic;
         list.append(entry);
     }
     return list;
@@ -146,6 +147,8 @@ void ChatServer::handleMessage(Conn* c, const ChatMessage& msg)
 
         c->nick = nick;
         c->avatar = msg.payload.value(QStringLiteral("avatar")).toMap();
+        c->dhPublic =
+            msg.payload.value(QStringLiteral("dhPublic")).toString();
         byNick_.insert(nick, c);
 
         ChatMessage ok = makeReply(QStringLiteral("login_ok"), QString());
@@ -158,6 +161,7 @@ void ChatServer::handleMessage(Conn* c, const ChatMessage& msg)
         joined.type = QStringLiteral("user_joined");
         joined.from = nick;
         joined.payload[QStringLiteral("avatar")] = c->avatar;
+        joined.payload[QStringLiteral("dhPublic")] = c->dhPublic;
         broadcast(joined, nick);
         broadcastUsers();
         emit logMessage(QStringLiteral("用户上线：%1（在线 %2 人）")

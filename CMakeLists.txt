@@ -32,6 +32,8 @@ set(CLIENT_SOURCES
     src/client/ChatClient.h
     src/client/ChatSession.cpp
     src/client/ChatSession.h
+    src/common/CryptoUtil.cpp
+    src/common/CryptoUtil.h
     src/database/DatabaseManager.cpp
     src/database/DatabaseManager.h
     src/database/HistoryService.cpp

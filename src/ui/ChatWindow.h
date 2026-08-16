@@ -29,9 +29,9 @@ public:
 
     void init(ChatClient* client);
     void onLoginOk(const QString& nick, const QStringList& users,
-                   const QVariantMap& avatars);
-    void updateUsers(const QStringList& users, const QVariantMap& avatars);
-    void onUserJoined(const QString& nick, const QVariantMap& avatar);
+                   const QVariantMap& userInfo, quint64 dhPrivate);
+    void updateUsers(const QStringList& users, const QVariantMap& userInfo);
+    void onUserJoined(const QString& nick, const QVariantMap& userInfo);
     void onUserLeft(const QString& nick);
     void onMessage(const ChatMessage& msg);
     void showServerError(const QString& text);
@@ -64,6 +64,8 @@ private:
     void clearMsgArea();
     void scrollToBottom();
     void refreshSelfPanel();
+    void rebuildDhMap();
+    QByteArray peerKey(const QString& nick) const;
 
     static QString emojiForSentiment(const QString& sentiment,
                                      QString* labelOut = nullptr);
@@ -89,7 +91,9 @@ private:
     ChatSession aiSession_;
     bool aiSessionLoaded_ = false;
     QHash<QString, qint64> sessionIds_;
-    QVariantMap avatars_; // nick -> 头像描述
+    QVariantMap userInfo_; // nick -> {avatar, dhPublic}
+    QHash<QString, quint64> peerDh_; // nick -> DH 公钥
+    quint64 dhPrivate_ = 0;
     QHash<QString, QVector<DbMessage>> historyCache_;
     QHash<QString, bool> historyLoaded_;
     QHash<QString, MessageBubble*> bubblesByMsgId_;

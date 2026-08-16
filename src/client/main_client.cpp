@@ -1,4 +1,5 @@
 #include "common/ConsoleOutput.h"
+#include "common/CryptoUtil.h"
 #include "ui/MainWindow.h"
 
 #include "common/Protocol.h"
@@ -40,6 +41,9 @@ static int runSelfTest()
 
     // 3. 历史消息持久化
     check(HistoryService::selftest(), "SQLite 历史消息持久化");
+
+    // 4. 端到端加密（DH 密钥交换 + 流加密）
+    check(CryptoUtil::selftest(), "端到端加密（DH + 流加密）");
 
     consolePrint(QStringLiteral("自检结果：%1 通过，%2 失败")
                      .arg(pass).arg(fail));

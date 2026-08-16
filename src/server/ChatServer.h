@@ -44,6 +44,7 @@ private:
         QTcpSocket* socket = nullptr;
         QString nick;
         QVariantMap avatar; // {kind: builtin|image, index|data}
+        QString dhPublic;    // 端到端加密 DH 公钥（十进制字符串，私钥永不出客户端）
         FrameCodec codec;
     };
 
