@@ -107,6 +107,15 @@ void MainWindow::setupStyle()
             background: #e8eefc;
             color: #33549e;
         }
+        #selfPanel {
+            background: #f0f2f7;
+            border-top: 1px solid #e0e4ec;
+        }
+        #selfName {
+            font-size: 14px;
+            font-weight: bold;
+            color: #333333;
+        }
 
         #chatStatus {
             background: #ffffff;

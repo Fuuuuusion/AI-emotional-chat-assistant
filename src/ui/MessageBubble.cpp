@@ -1,13 +1,12 @@
 #include "MessageBubble.h"
 
+#include "ui/AvatarUtil.h"
 #include "ui/MarkdownRenderer.h"
 
-#include <QHash>
 #include <QFrame>
 #include <QLabel>
 #include <QPainter>
 #include <QPainterPath>
-#include <QPixmap>
 #include <QTextBrowser>
 #include <QTextDocument>
 #include <QTextOption>
@@ -15,54 +14,6 @@
 #include <QVBoxLayout>
 
 namespace {
-
-// 圆形头像
-QPixmap roundedAvatar(const QPixmap& src, int size)
-{
-    QPixmap out(size, size);
-    out.fill(Qt::transparent);
-    QPainter p(&out);
-    p.setRenderHint(QPainter::Antialiasing);
-    QPainterPath path;
-    path.addEllipse(0, 0, size, size);
-    p.setClipPath(path);
-    p.drawPixmap(0, 0, src.scaled(size, size,
-                                  Qt::KeepAspectRatioByExpanding,
-                                  Qt::SmoothTransformation));
-    return out;
-}
-
-// 解析头像：内置索引 / 用户上传图片(base64) / AI 机器人头像
-QPixmap resolveAvatar(const QVariantMap& avatar, bool isAi,
-                      const QString& nick)
-{
-    if (isAi) {
-        QPixmap ai(QStringLiteral(":/avatars/avatar_ai.png"));
-        return ai.isNull() ? QPixmap(QStringLiteral(":/avatars/avatar_1.png"))
-                           : ai;
-    }
-
-    const QString kind =
-        avatar.value(QStringLiteral("kind")).toString();
-    if (kind == QLatin1String("image")) {
-        const QByteArray data = QByteArray::fromBase64(
-            avatar.value(QStringLiteral("data")).toString().toUtf8());
-        QPixmap pm;
-        if (pm.loadFromData(data) && !pm.isNull())
-            return pm;
-    } else if (kind == QLatin1String("builtin")) {
-        const int idx = qBound(
-            1, avatar.value(QStringLiteral("index")).toInt(), 6);
-        QPixmap pm(
-            QStringLiteral(":/avatars/avatar_%1.png").arg(idx));
-        if (!pm.isNull())
-            return pm;
-    }
-
-    // 兜底：按昵称哈希固定选一张，保证同一昵称头像一致
-    const int idx = static_cast<int>(qHash(nick)) % 6 + 1;
-    return QPixmap(QStringLiteral(":/avatars/avatar_%1.png").arg(idx));
-}
 
 // 带"指向头像的尖角"的气泡背景：圆角矩形 + 尖角
 class BubbleFrame : public QWidget
@@ -152,10 +103,9 @@ MessageBubble::MessageBubble(Kind kind, const QString& sender,
     layout->setContentsMargins(6, 4, 6, 4);
     layout->setSpacing(8);
 
-    const QPixmap pm =
-        roundedAvatar(resolveAvatar(avatar, kind_ == KindAi, sender_), 40);
     auto* avatarLabel = new QLabel(this);
-    avatarLabel->setPixmap(pm);
+    avatarLabel->setPixmap(AvatarUtil::resolveRounded(
+        avatar, kind_ == KindAi, sender_, 40));
     avatarLabel->setFixedSize(40, 40);
 
     body_ = new QTextBrowser(this);

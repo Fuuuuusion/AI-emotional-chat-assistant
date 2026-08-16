@@ -44,6 +44,8 @@ set(CLIENT_SOURCES
     src/ui/ChatWindow.h
     src/ui/MessageBubble.cpp
     src/ui/MessageBubble.h
+    src/ui/AvatarUtil.cpp
+    src/ui/AvatarUtil.h
     src/ui/SuggestionBar.cpp
     src/ui/SuggestionBar.h
     src/ui/SidePanel.cpp

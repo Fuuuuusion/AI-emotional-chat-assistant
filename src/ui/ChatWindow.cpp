@@ -2,6 +2,7 @@
 
 #include "client/ChatClient.h"
 #include "database/HistoryService.h"
+#include "ui/AvatarUtil.h"
 #include "ui/SidePanel.h"
 #include "ui/SuggestionBar.h"
 
@@ -48,7 +49,29 @@ void ChatWindow::buildUi()
     contactList_->setFixedWidth(180);
     connect(contactList_, &QListWidget::currentTextChanged,
             this, &ChatWindow::switchContact);
-    outer->addWidget(contactList_);
+
+    auto* leftPanel = new QWidget(this);
+    auto* leftLayout = new QVBoxLayout(leftPanel);
+    leftLayout->setContentsMargins(0, 0, 0, 0);
+    leftLayout->setSpacing(0);
+    leftLayout->addWidget(contactList_, 1);
+
+    // 左下角：当前登录用户（头像 + 用户名）
+    selfPanel_ = new QWidget(leftPanel);
+    selfPanel_->setObjectName(QStringLiteral("selfPanel"));
+    selfPanel_->setFixedWidth(180);
+    auto* selfLayout = new QHBoxLayout(selfPanel_);
+    selfLayout->setContentsMargins(12, 8, 12, 8);
+    selfLayout->setSpacing(10);
+    selfAvatar_ = new QLabel(selfPanel_);
+    selfAvatar_->setFixedSize(40, 40);
+    selfName_ = new QLabel(selfPanel_);
+    selfName_->setObjectName(QStringLiteral("selfName"));
+    selfLayout->addWidget(selfAvatar_);
+    selfLayout->addWidget(selfName_);
+    selfLayout->addStretch(1);
+    leftLayout->addWidget(selfPanel_);
+    outer->addWidget(leftPanel);
 
     // 右：聊天区 + 侧边栏
     auto* right = new QSplitter(Qt::Horizontal, this);
@@ -121,11 +144,14 @@ void ChatWindow::onLoginOk(const QString& nick, const QStringList& users,
     contactList_->clear();
     contactList_->blockSignals(false);
     addContact(QStringLiteral("AI 助手"));
-    for (const QString& u : std::as_const(users_))
-        addContact(u);
+    for (const QString& u : std::as_const(users_)) {
+        if (u != myNick_)
+            addContact(u); // 不显示自己，避免和自己聊天
+    }
 
     statusLabel_->setText(
         QStringLiteral("已连接服务器，在线 %1 人").arg(users_.size()));
+    refreshSelfPanel();
     contactList_->setCurrentRow(0);
     switchContact(QStringLiteral("AI 助手"));
 }
@@ -140,8 +166,10 @@ void ChatWindow::updateUsers(const QStringList& users,
     contactList_->clear();
     contactList_->blockSignals(false);
     addContact(QStringLiteral("AI 助手"));
-    for (const QString& u : std::as_const(users_))
-        addContact(u);
+    for (const QString& u : std::as_const(users_)) {
+        if (u != myNick_)
+            addContact(u);
+    }
     const QList<QListWidgetItem*> matches =
         contactList_->findItems(current, Qt::MatchExactly);
     if (!matches.isEmpty())
@@ -150,11 +178,16 @@ void ChatWindow::updateUsers(const QStringList& users,
         contactList_->setCurrentRow(0);
     statusLabel_->setText(
         QStringLiteral("在线 %1 人").arg(users_.size()));
+    refreshSelfPanel();
 }
 
 void ChatWindow::onUserJoined(const QString& nick, const QVariantMap& avatar)
 {
     avatars_.insert(nick, avatar);
+    if (nick == myNick_) {
+        refreshSelfPanel();
+        return;
+    }
     statusLabel_->setText(QStringLiteral("%1 上线了").arg(nick));
 }
 
@@ -278,6 +311,19 @@ void ChatWindow::reset()
     suggestionBar_->clearSuggestions();
     sidePanel_->clearAll();
     input_->clear();
+    if (selfName_)
+        selfName_->clear();
+    if (selfAvatar_)
+        selfAvatar_->clear();
+}
+
+void ChatWindow::refreshSelfPanel()
+{
+    if (!selfName_ || myNick_.isEmpty())
+        return;
+    selfName_->setText(myNick_);
+    selfAvatar_->setPixmap(AvatarUtil::resolveRounded(
+        avatars_.value(myNick_).toMap(), false, myNick_, 40));
 }
 
 void ChatWindow::addContact(const QString& name)

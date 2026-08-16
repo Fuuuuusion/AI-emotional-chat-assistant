@@ -63,6 +63,7 @@ private:
     void renderHistory(const QString& contact, const QVector<DbMessage>& msgs);
     void clearMsgArea();
     void scrollToBottom();
+    void refreshSelfPanel();
 
     static QString emojiForSentiment(const QString& sentiment,
                                      QString* labelOut = nullptr);
@@ -73,6 +74,9 @@ private:
     QStringList users_;
 
     QListWidget* contactList_ = nullptr;
+    QWidget* selfPanel_ = nullptr;
+    QLabel* selfAvatar_ = nullptr;
+    QLabel* selfName_ = nullptr;
     QScrollArea* scrollArea_ = nullptr;
     QWidget* msgContainer_ = nullptr;
     QVBoxLayout* msgLayout_ = nullptr;
