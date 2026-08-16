@@ -47,7 +47,8 @@ protected:
             break;
         case MessageBubble::KindPeer:
             fill = QColor(0xff, 0xff, 0xff);
-            border = QColor(0xe0, 0xe4, 0xec);
+            // 白色气泡对比度低，加一圈黑色细线边框
+            border = QColor(0x00, 0x00, 0x00);
             break;
         default:
             fill = QColor(0xee, 0xf3, 0xff);

@@ -48,7 +48,7 @@ void HistoryService::saveMessageAsync(qint64 sessionId, const QString& sender,
 {
     if (dbPath_.isEmpty() || sessionId <= 0)
         return;
-    // 在线程池里完成写库，避免阻塞 UI（多线程评分点）
+    // 在线程池里完成写库，避免阻塞 UI（多线程技术）
     const QString path = dbPath_;
     QtConcurrent::run([path, sessionId, sender, kind, payload, ts] {
         DatabaseManager db(path);
