@@ -18,6 +18,8 @@ bool AiProxy::enabled() const
 {
     if (cfg_.provider == QStringLiteral("demo"))
         return true;
+    if (cfg_.provider == QStringLiteral("pollinations"))
+        return true; // 免 key 免费服务
     if (cfg_.provider == QStringLiteral("ollama"))
         return true;
     return !cfg_.apiKey.isEmpty();
@@ -30,6 +32,8 @@ QString AiProxy::endpoint() const
         base.chop(1);
     if (cfg_.provider == QStringLiteral("ollama"))
         return base + QStringLiteral("/api/chat");
+    if (cfg_.provider == QStringLiteral("pollinations"))
+        return base + QStringLiteral("/openai"); // 免 key，OpenAI 兼容
     return base + QStringLiteral("/chat/completions");
 }
 

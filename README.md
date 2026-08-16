@@ -77,9 +77,18 @@ api_key=sk-你的密钥       ; 从 platform.deepseek.com 申请
 
 - `deepseek`：OpenAI 兼容云端 API（DeepSeek / 通义千问 compatible-mode 均可）
 - `ollama`：本地模型，`base_url=http://localhost:11434`，需先安装 Ollama 并拉取模型
+- `pollinations`：免 key 免费服务，零配置；免费层流式偶发不稳定
 - `demo`：离线演示模式，无需任何配置
 
 `config.ini` 已被 `.gitignore` 忽略，真实密钥不会提交到仓库。
+
+### 免费 API 方案（实测 2026-08）
+
+| 方案 | 费用 | 实测结果 | 说明 |
+| --- | --- | --- | --- |
+| 智谱 GLM-Flash | 永久免费 | 端点在线可直连 | 推荐：手机注册+实名即可，OpenAI 兼容，国内直连 |
+| 通义千问 qwen-turbo | 新用户免费额度 | 端点在线可直连 | 阿里云百炼开通 |
+| Pollinations | 免费免 key | 非流式可用，流式偶发 502 | 零配置，适合体验 |
 
 ## 端到端加密
 
